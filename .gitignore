@@ -1,8 +1,12 @@
 node_modules/
-build/
+.next/
+out/
 dist/
 coverage/
 .DS_Store
 *.log
 .env*
-!.env.example
+!.env.local.example
+next-env.d.ts
+query-db.js
+.vercel
