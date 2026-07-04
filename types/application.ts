@@ -19,4 +19,23 @@ export interface VaultDocument {
   file_size: number | null;
   mime_type: string | null;
   created_at: string;
+  source: "upload" | "drive";
+  drive_file_id: string | null;
+  drive_modified_time: string | null;
+  has_text: boolean;
+}
+
+export interface DriveSyncResult {
+  folderName: string;
+  total: number;
+  added: number;
+  updated: number;
+  unchanged: number;
+  remaining: number;
+  skippedUnsupported: string[];
+  missingFromDrive: string[];
+  errors: { name: string; message: string }[];
+  truncated?: boolean;
+  error?: string;
+  reauth?: boolean;
 }

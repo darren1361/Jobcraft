@@ -9,13 +9,16 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const { id } = await params;
   const { data, error } = await supabaseAdmin
     .from("jobs")
-    .select("*")
+    .select("*, applications(*)")
     .eq("id", id)
     .eq("user_id", session.user.email!)
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 404 });
-  return NextResponse.json(data);
+  const { applications, ...job } = data as any;
+  // PostgREST embeds one-to-one (unique FK) as an object, one-to-many as an array
+  const application = Array.isArray(applications) ? applications[0] ?? null : applications ?? null;
+  return NextResponse.json({ ...job, application });
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

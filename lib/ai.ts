@@ -1,5 +1,6 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import type { UserProfile } from "@/types/profile";
+import { parseModelJson } from "@/lib/parse-model-json";
 
 const MODEL = "gemini-2.0-flash";
 
@@ -66,9 +67,7 @@ Rules:
 - Return ONLY valid JSON, no markdown, no explanation`;
 
   const result = await model.generateContent(prompt);
-  const text = result.response.text().trim();
-  const jsonStr = text.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/\s*```$/, "");
-  return JSON.parse(jsonStr) as Partial<UserProfile>;
+  return parseModelJson<Partial<UserProfile>>(result.response.text());
 }
 
 export async function parseResumeText(resumeText: string): Promise<Partial<UserProfile>> {
@@ -112,7 +111,5 @@ Return this exact JSON shape:
 }`;
 
   const result = await model.generateContent(prompt);
-  const text = result.response.text().trim();
-  const jsonStr = text.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/\s*```$/, "");
-  return JSON.parse(jsonStr) as Partial<UserProfile>;
+  return parseModelJson<Partial<UserProfile>>(result.response.text());
 }

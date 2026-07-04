@@ -8,6 +8,7 @@ import { formatDate } from "@/lib/utils";
 import type { Job, JobTag } from "@/types/job";
 import type { UserProfile } from "@/types/profile";
 import { GenerateButton } from "./components/GenerateButton";
+import { ClaudeDraftPanel } from "./components/ClaudeDraftPanel";
 import { CoverLetterEditor } from "./components/CoverLetterEditor";
 import { ResumeEditor } from "./components/ResumeEditor";
 import { ExportButtons } from "./components/ExportButtons";
@@ -33,12 +34,20 @@ export default function JobDetailPage({ params }: { params: Promise<{ id: string
 
   useEffect(() => {
     if (!jobId) return;
-    Promise.all([
-      fetch(`/api/jobs/${jobId}`).then((r) => r.json()),
-    ]).then(([jobData]) => {
-      setJob(jobData);
-      setLoading(false);
-    });
+    fetch(`/api/jobs/${jobId}`)
+      .then((r) => r.json())
+      .then((jobData) => {
+        setJob(jobData);
+        const app = jobData?.application;
+        if (app && (app.cover_letter || app.tailored_resume)) {
+          setApplication({
+            id: app.id,
+            cover_letter: app.cover_letter ?? "",
+            tailored_resume: app.tailored_resume ?? {},
+          });
+        }
+        setLoading(false);
+      });
   }, [jobId]);
 
   const handleGenerated = (coverLetter: string, tailoredResume: any, applicationId: string) => {
@@ -101,11 +110,27 @@ export default function JobDetailPage({ params }: { params: Promise<{ id: string
         )}
 
         {!application ? (
-          <div className="rounded-xl border border-dashed border-indigo-200 bg-indigo-50 py-12 text-center">
-            <GenerateButton jobId={job.id} onGenerated={handleGenerated} />
+          <div className="rounded-xl border border-dashed border-indigo-200 bg-indigo-50 p-6 space-y-6">
+            <div className="text-center">
+              <p className="text-xs font-semibold uppercase tracking-wide text-indigo-400 mb-3">
+                Option 1 — Instant (Gemini)
+              </p>
+              <GenerateButton jobId={job.id} onGenerated={handleGenerated} />
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="h-px flex-1 bg-indigo-200" />
+              <span className="text-xs text-indigo-400">or</span>
+              <div className="h-px flex-1 bg-indigo-200" />
+            </div>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-indigo-400 mb-3 text-center">
+                Option 2 — Draft with Claude (free, better quality)
+              </p>
+              <ClaudeDraftPanel jobId={job.id} onGenerated={handleGenerated} />
+            </div>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-4" key={application.id + (application.cover_letter?.slice(0, 32) ?? "")}>
             <div className="flex items-center justify-between flex-wrap gap-3 rounded-lg border border-gray-200 bg-white px-4 py-3">
               <span className="text-sm font-medium text-gray-700">Download your documents</span>
               <ExportButtons applicationId={application.id} />
@@ -132,6 +157,13 @@ export default function JobDetailPage({ params }: { params: Promise<{ id: string
                 <ResumeEditor applicationId={application.id} resume={application.tailored_resume} />
               )}
             </div>
+
+            <details className="rounded-lg border border-gray-200 bg-white p-4">
+              <summary className="cursor-pointer font-medium text-gray-700 text-sm">Re-draft with Claude</summary>
+              <div className="mt-4">
+                <ClaudeDraftPanel jobId={job.id} onGenerated={handleGenerated} compact />
+              </div>
+            </details>
           </div>
         )}
       </main>

@@ -10,3 +10,6 @@ coverage/
 next-env.d.ts
 query-db.js
 .vercel
+
+.vercel
+.env*

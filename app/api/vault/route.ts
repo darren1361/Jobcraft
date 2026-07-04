@@ -8,12 +8,17 @@ export async function GET() {
 
   const { data, error } = await supabaseAdmin
     .from("documents")
-    .select("*")
+    .select("id, user_id, name, doc_type, file_url, file_size, mime_type, created_at, source, drive_file_id, drive_modified_time, extracted_text")
     .eq("user_id", session.user.email!)
     .order("created_at", { ascending: false });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json(data);
+  // Ship a has_text flag, never the raw extracted text
+  const docs = (data ?? []).map(({ extracted_text, ...rest }) => ({
+    ...rest,
+    has_text: !!extracted_text && extracted_text.trim().length > 0,
+  }));
+  return NextResponse.json(docs);
 }
 
 export async function POST(req: NextRequest) {
@@ -48,6 +53,7 @@ export async function POST(req: NextRequest) {
       file_url: urlData.publicUrl,
       file_size: buffer.length,
       mime_type: file.type,
+      source: "upload",
     })
     .select()
     .single();
